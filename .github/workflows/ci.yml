@@ -70,18 +70,15 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  resolve:
+    uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
+
   test:
-    name: cargo test --workspace
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: build
-        run: cargo build --workspace --all-targets --locked
-      - name: test
-        run: cargo test --workspace --locked
+    uses: pleme-io/substrate/.github/workflows/cargo-ci.yml@main
+    with:
+      fmt-check: false
+      nix-tests-min-passed: '1'
+    secrets: inherit
 
   # FAILS THE RUN (not a merge gate). A PUBLIC repo must be resolvable by the
   # PUBLIC.
@@ -192,29 +189,21 @@ jobs:
   # the clippy job below is still waiting out.
   crd-drift:
     name: chart CRDs match crdgen output
-    runs-on: ubuntu-latest
+    needs: resolve
+    runs-on: ${{ needs.resolve.outputs.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      # The comparison moved to pleme-io/actions/regen-drift; the REASON did
-      # not, and that is the point of the action taking it as an input. The
-      # four-line explanation below is the whole value of this gate — it is what
-      # tells a reader to fix the source rather than regenerate blindly — so it
-      # stays here, with the repo that knows why a pruned field matters.
+      - name: nix build .#breathe-crd
+        id: crd
+        uses: pleme-io/actions/nix-build@main
+        with:
+          flake-ref: .#breathe-crd
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: regenerate and diff
         uses: pleme-io/actions/regen-drift@main
         with:
-          program: cargo
-          args: |
-            run
-            -q
-            -p
-            breathe-crd
-            --bin
-            crdgen
-            --locked
+          program: ${{ steps.crd.outputs.out-path }}/bin/crdgen
           committed: charts/pleme-breathe/crds/bands.yaml
           reason: |
             charts/pleme-breathe/crds/bands.yaml is STALE vs the Rust CRD types.
@@ -229,6 +218,7 @@ jobs:
   # this a real gate — do it in the same PR that reaches zero, never before.
   clippy:
     name: cargo clippy (advisory — see ci.yml header)
+    if: ${{ vars.PLEME_RUNNER_CARGO == 'on' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true

@@ -68,6 +68,8 @@
       agentFlake      = memberFlake "breathe-host-agent" { };
       mcpFlake        = memberFlake "breathe-mcp" { };
       capacityFlake   = memberFlake "breathe-capacity" { };
+      crdFlake        = memberFlake "breathe-crd" { };
+      retiradaFlake   = memberFlake "breathe-retirada-ci" { };
       # breathe-api-server's build.rs compiles proto/breathe.proto via
       # tonic-build → prost-build, which shells out to `protoc` — the
       # gen-pattern analog of buildRustPackage's nativeBuildInputs =
@@ -154,6 +156,8 @@
           breathe-mcp = binFor mcpFlake system;
           breathe-capacity = binFor capacityFlake system;
           breathe-api-server = binFor apiServerFlake system;
+          breathe-crd = binFor crdFlake system;
+          retirada-ci-watch = binFor retiradaFlake system;
         }
         // (if lib.elem system linuxSystems
           then mkImages system

@@ -63,21 +63,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  resolve:
+    if: github.repository == 'pleme-io/breathe'
+    uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
+
   watch:
     if: github.repository == 'pleme-io/breathe'
-    runs-on: ubuntu-24.04
+    needs: resolve
+    runs-on: ${{ needs.resolve.outputs.runner }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
-
-      - uses: Swatinem/rust-cache@v2
+      - name: nix build .#retirada-ci-watch
+        id: watch
+        uses: pleme-io/actions/nix-build@main
         with:
-          workspaces: "breathe-retirada-ci -> target"
-          shared-key: retirada-ci-watch
-
-      - run: cargo build --release -p breathe-retirada-ci --features watch-cli --bin retirada-ci-watch
-        working-directory: .
+          flake-ref: .#retirada-ci-watch
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Watch image.yml for starved jobs (internal loop, ~60s effective cadence)
         env:
@@ -90,7 +92,7 @@ jobs:
         # no `inputs` context at all (evaluates to null, `||` supplies
         # 'false'); `workflow_dispatch` runs pass the real value through.
         run: >-
-          ./target/release/retirada-ci-watch
+          ${{ steps.watch.outputs.out-path }}/bin/retirada-ci-watch
           --repo pleme-io/breathe --workflow image.yml
           --loop-for-secs 270 --poll-interval-secs 60
           --dry-run=${{ inputs.dryRun || 'false' }}
