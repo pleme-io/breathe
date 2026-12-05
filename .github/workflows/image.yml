@@ -62,6 +62,9 @@ permissions:
   id-token: write
 
 jobs:
+  resolve:
+    uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
+
   controller:
     name: breathe-controller image → ghcr.io
     uses: pleme-io/substrate/.github/workflows/image-push.yml@main
@@ -187,8 +190,8 @@ jobs:
   # of the push, a change to the shared substrate reusable, not this repo).
   cve-scan-controller:
     name: zero-tolerance CVE scan — breathe-controller
-    needs: controller
-    runs-on: ubuntu-latest
+    needs: [controller, resolve]
+    runs-on: ${{ needs.resolve.outputs.runner }}
     steps:
       - uses: pleme-io/actions/image-scan@main
         with:
@@ -263,8 +266,8 @@ jobs:
 
   cve-scan-host-agent:
     name: zero-tolerance CVE scan — breathe-host-agent
-    needs: host-agent
-    runs-on: ubuntu-latest
+    needs: [host-agent, resolve]
+    runs-on: ${{ needs.resolve.outputs.runner }}
     steps:
       - uses: pleme-io/actions/image-scan@main
         with:
@@ -273,8 +276,8 @@ jobs:
 
   cve-scan-api-server:
     name: zero-tolerance CVE scan — breathe-api-server
-    needs: api-server
-    runs-on: ubuntu-latest
+    needs: [api-server, resolve]
+    runs-on: ${{ needs.resolve.outputs.runner }}
     steps:
       - uses: pleme-io/actions/image-scan@main
         with:
