@@ -460,6 +460,10 @@ pub fn count_prior_auto_retries(head_sha: &str, recent_runs: &[RunSummary]) -> u
     .unwrap_or(u32::MAX)
 }
 
+pub fn install_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,6 +477,13 @@ mod tests {
             repo: "pleme-io/breathe".into(),
             prior_auto_retries,
         }
+    }
+
+    #[test]
+    fn the_watch_installs_one_process_level_crypto_provider() {
+        install_crypto_provider();
+        install_crypto_provider();
+        assert!(rustls::crypto::CryptoProvider::get_default().is_some());
     }
 
     #[test]

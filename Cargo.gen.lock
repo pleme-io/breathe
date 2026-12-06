@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "d96e93bb096ed98951b3d3d1fed93cd857b4778e42513e19fbf157dbe7e7ac03",
+  "cargo_lock_sha256": "d11b525643df8daba1eaafad8cba04bf6df8398ed035511dd297c03571ca9a87",
   "manifest_sha256": {
-    "Cargo.toml": "662a081d2a5b13e49612dcc90affe1cbd38c9c2d85a146dfa0749beb8c020227",
+    "Cargo.toml": "67fe85aebb3f12c1b1e9fdea3c271249d7c7ae499d0493c3d9148dc21f45b254",
     "breathe-actuator/Cargo.toml": "a8c3b8b233c30fbca82609cee0a423f275f17f2639846f910b91906058c9ab98",
     "breathe-admission/Cargo.toml": "35668123f778b381c620e1d21cd36e11b85d291eddde5ef8c7937b429b5cde88",
     "breathe-api-server/Cargo.toml": "c25d9751fd8e8a486d6c81e6241e29707115ef5aef0c62752d97208a08bc5781",
@@ -27,7 +27,7 @@
     "breathe-nodewaste/Cargo.toml": "ce07177450aaf8f2b91674504faa6610112b079487055dfbbd2d641b32dd273b",
     "breathe-provider/Cargo.toml": "52f99f3f9f18555b060d07911947e4aeb49f735189d297e16ef2b1d879a53b55",
     "breathe-provision/Cargo.toml": "ad409b6e78339ba6b73a218148d61028f5d43776612b578b54c923be4c6a7249",
-    "breathe-retirada-ci/Cargo.toml": "9d9eecb2ad7cf8bd9ed31f97b7807fd662e51530798ed15a291b4cb2cbee14f2",
+    "breathe-retirada-ci/Cargo.toml": "60bc0d34639fa8904bc3e21877573dfc01661feecf6f2375c84104584cdea227",
     "breathe-runtime/Cargo.toml": "b85d587455ccce752d92755fb9b04777405be6dd248b9c2bf019db5b735e57af",
     "breathe-store/Cargo.toml": "c3ccad463c718d11f3397c75eab4b897fd35ab5f6449b21f0665f53bb25bd44c",
     "crates/breathe-capacity/Cargo.toml": "7e03c3673f2e06ae0203ba5598b4264a6d67dfee62b00bfd0871524ab7a95516",
@@ -7529,6 +7529,18 @@
             "features": [],
             "uses_default_features": true,
             "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rustls",
+            "package_key": "rustls-0.23.40",
+            "kind": "normal",
+            "features": [
+              "ring"
+            ],
+            "uses_default_features": false,
+            "optional": false,
             "target": null,
             "tree": "target"
           },
