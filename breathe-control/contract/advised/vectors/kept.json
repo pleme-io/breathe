@@ -1,0 +1,13 @@
+{
+  "contract": "advised",
+  "revision": "1.0",
+  "kind": "kept",
+  "note": "Whether a visit may leave something for this gain.",
+  "cases": [
+    {"gain": {"saved_nano": 40000, "paid_nano": 0, "witnesses": 400, "lower_nano": 38540}, "kept": true},
+    {"gain": {"saved_nano": 5, "paid_nano": 0, "witnesses": 5, "lower_nano": -1815}, "kept": false},
+    {"gain": {"saved_nano": 0, "paid_nano": 0, "witnesses": 400, "lower_nano": -1460}, "kept": false},
+    {"gain": {"saved_nano": -1200, "paid_nano": 0, "witnesses": 400, "lower_nano": -2660}, "kept": false},
+    {"gain": {"saved_nano": 1000, "paid_nano": 0, "witnesses": 1}, "kept": false}
+  ]
+}

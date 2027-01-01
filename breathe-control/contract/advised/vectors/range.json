@@ -1,0 +1,13 @@
+{
+  "contract": "advised",
+  "revision": "1.0",
+  "kind": "range",
+  "note": "from_ms and to_ms are [first, last] moment of sleep.",
+  "cases": [
+    {"break_even_ms": 300, "from_ms": [300, 300], "to_ms": [150, 600], "range_ms": 600},
+    {"break_even_ms": 300, "from_ms": [300, 300], "to_ms": [300, 300], "range_ms": 600},
+    {"break_even_ms": 300, "from_ms": [150, 300], "to_ms": [150, 600], "range_ms": 750},
+    {"break_even_ms": 300, "from_ms": [700, 900], "to_ms": [100, 2000], "range_ms": 2100},
+    {"break_even_ms": 0, "from_ms": [0, 0], "to_ms": [0, 0], "range_ms": 0}
+  ]
+}

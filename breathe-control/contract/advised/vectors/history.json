@@ -1,0 +1,22 @@
+{
+  "contract": "advised",
+  "revision": "1.0",
+  "kind": "history",
+  "note": "gaps are [gap_ms, how many times in a row], in order.",
+  "cases": [
+    {"id": "nobody-yet", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [], "break_even_ms": 300, "answer": {"mute": "too-few"}},
+    {"id": "too-few", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[600, 9]], "break_even_ms": 300, "answer": {"mute": "too-few"}},
+    {"id": "all-long", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[605, 10]], "break_even_ms": 300, "answer": {"gap_ms": 600, "window": {"low_ms": 600, "high_ms": 609}}},
+    {"id": "all-short", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[25, 10]], "break_even_ms": 300, "answer": {"gap_ms": 29, "window": {"low_ms": 20, "high_ms": 29}}},
+    {"id": "two-kinds", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[25, 10], [600, 10]], "break_even_ms": 300, "answer": {"mute": "too-wide", "window": {"low_ms": 20, "high_ms": 609}}},
+    {"id": "at-break-even", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[300, 10]], "break_even_ms": 300, "answer": {"gap_ms": 300, "window": {"low_ms": 300, "high_ms": 309}}},
+    {"id": "just-under", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[299, 10]], "break_even_ms": 300, "answer": {"gap_ms": 299, "window": {"low_ms": 290, "high_ms": 299}}},
+    {"id": "bin-holds-break-even", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[295, 10]], "break_even_ms": 299, "answer": {"mute": "too-wide", "window": {"low_ms": 290, "high_ms": 299}}},
+    {"id": "one-odd-of-ten-stays", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[5, 1], [605, 9]], "break_even_ms": 300, "answer": {"mute": "too-wide", "window": {"low_ms": 0, "high_ms": 609}}},
+    {"id": "one-odd-of-eleven-falls-out", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[5, 1], [605, 10]], "break_even_ms": 300, "answer": {"gap_ms": 600, "window": {"low_ms": 600, "high_ms": 609}}},
+    {"id": "beyond-the-last-bin", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[1000000, 10]], "break_even_ms": 300, "answer": {"gap_ms": 1000, "window": {"low_ms": 1000}}},
+    {"id": "beyond-the-last-bin-and-break-even", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 100, "high_milli": 900, "least": 10, "memory": 1000}, "gaps": [[1000000, 10]], "break_even_ms": 2000, "answer": {"mute": "too-wide", "window": {"low_ms": 1000}}},
+    {"id": "old-days-fade", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 250, "high_milli": 750, "least": 4, "memory": 12}, "gaps": [[25, 11], [600, 9]], "break_even_ms": 300, "answer": {"mute": "too-wide", "window": {"low_ms": 20, "high_ms": 609}}},
+    {"id": "old-days-not-yet", "shape": {"bin_ms": 10, "bins": 100, "low_milli": 250, "high_milli": 750, "least": 4, "memory": 12}, "gaps": [[25, 11], [600, 2]], "break_even_ms": 300, "answer": {"gap_ms": 29, "window": {"low_ms": 20, "high_ms": 29}}}
+  ]
+}

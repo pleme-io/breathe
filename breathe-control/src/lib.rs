@@ -51,6 +51,13 @@ pub mod lifecycle;
 /// band law it guards.
 pub mod carve_safety;
 
+/// `advised` — advice beside an algorithm that is complete without it: the typed
+/// [`advised::Advice`], the five modes, sleep by break-even with a derived weight,
+/// a history adviser, what a visit left ([`advised::Left`]), the account with its three
+/// lines, and the [`advised::Advised`] decorator.
+/// Nothing in the controller switches it on. Pure, like the band law it stands beside.
+pub mod advised;
+
 /// Tunable band/step policy. Every knob is config-driven (a `MemoryBand` CR's
 /// spec → the watcher's args). Defaults encode the 80/20 setpoint with a
 /// What a band does when its working-set reading is UNTRUSTED — a `0` reading
@@ -4054,6 +4061,28 @@ mod tests {
                     // The Step-5..14 law families — each funnels through the SAME gate.
                     decide_with(&PercentileBand, ws, ws, limit, &c),
                     decide_with(&BurstBudget, ws, ws, limit, &c),
+                    decide_with(
+                        &advised::told(GrowToMax, advised::Mode::Advised, None, u64::MAX, 100_000),
+                        ws,
+                        ws,
+                        limit,
+                        &c,
+                    ),
+                    decide_with(
+                        &advised::told(ShrinkToZero, advised::Mode::Away, Some(u64::MAX), 0, 100_000),
+                        ws,
+                        ws,
+                        limit,
+                        &c,
+                    ),
+                    decide_with_rate(
+                        &advised::told(BandLaw, advised::Mode::Advised, Some(1), u64::MAX, 100_000),
+                        ws,
+                        ws,
+                        limit,
+                        &c,
+                        7,
+                    ),
                     decide_with(
                         &Aimd {
                             increment: GI,

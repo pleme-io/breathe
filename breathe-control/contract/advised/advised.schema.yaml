@@ -1,0 +1,300 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "urn:advised:contract:1.0"
+title: advised
+x-contract:
+  name: advised
+  wire: "1"
+  revision: "1.0"
+  dated: "2027-01-01"
+  strict: [Advice, Expected, Seen, SleepRule, SleepQuestion, Shape, Policy, Account, Leaving, Leavings, Turn, Sample]
+  lenient: [Decision, Closed]
+$defs:
+  About:
+    type: object
+    additionalProperties: false
+    required: [question, subject]
+    properties:
+      question: {$ref: "#/$defs/Question"}
+      subject: {type: string, minLength: 1}
+  Question:
+    type: string
+    enum: [next-gap, next-demand]
+  Said:
+    type: object
+    additionalProperties: false
+    properties:
+      gap_ms: {type: integer, minimum: 0}
+      demand: {type: integer, minimum: 0}
+  Adviser:
+    type: object
+    additionalProperties: false
+    required: [kind, version]
+    properties:
+      kind: {type: string, enum: [history, model, person]}
+      version: {type: string}
+  Advice:
+    type: object
+    additionalProperties: false
+    required: [about, value, sure_milli, made_ms, until_ms, by, paid_nano, evidence]
+    properties:
+      about: {$ref: "#/$defs/About"}
+      value: {$ref: "#/$defs/Said"}
+      sure_milli: {type: integer, minimum: 0}
+      made_ms: {type: integer, minimum: 0}
+      until_ms: {type: integer, minimum: 0}
+      by: {$ref: "#/$defs/Adviser"}
+      paid_nano: {type: integer, minimum: 0}
+      evidence: {type: string}
+  Expected:
+    type: object
+    additionalProperties: false
+    required: [about, advisers, longest_life_ms]
+    properties:
+      about: {$ref: "#/$defs/About"}
+      advisers: {type: array, items: {$ref: "#/$defs/Adviser"}}
+      longest_life_ms: {type: integer, minimum: 0}
+  NoAdvice:
+    type: object
+    additionalProperties: false
+    required: [why]
+    properties:
+      why: {type: string, enum: [silent, malformed, foreign, future, old]}
+      fault: {type: string, enum: [shape, value, sure, ends-before-made, lives-too-long, no-version, no-evidence]}
+  Presence:
+    type: string
+    enum: ["off", absent, declared, reachable, unreachable, blind, over-budget]
+  Trust:
+    type: string
+    enum: [unearned, earned, lost]
+  Seen:
+    type: object
+    additionalProperties: false
+    required: [declared, presence, been_here, trust, budget, age]
+    properties:
+      declared: {type: boolean}
+      presence: {$ref: "#/$defs/Presence"}
+      been_here: {type: boolean}
+      trust: {$ref: "#/$defs/Trust"}
+      budget: {type: string, enum: [open, spent]}
+      age: {type: string, enum: [fresh, old, missing]}
+  Mode:
+    type: string
+    enum: [alone, shadow, advised, away, blind]
+  Source:
+    type: string
+    enum: [alone, left, advice]
+  Side:
+    type: string
+    enum: [long, short]
+  SleepRule:
+    type: object
+    additionalProperties: false
+    required: [break_even_ms, worst_milli]
+    properties:
+      break_even_ms: {type: integer, minimum: 0}
+      worst_milli: {type: integer, minimum: 2000}
+  SleepQuestion:
+    type: object
+    additionalProperties: false
+    required: [rule, mode, alone_ms, allowed_milli]
+    properties:
+      rule: {$ref: "#/$defs/SleepRule"}
+      mode: {$ref: "#/$defs/Mode"}
+      alone_ms: {type: integer, minimum: 0}
+      left_ms: {type: integer, minimum: 0}
+      allowed_milli: {type: integer, minimum: 2000}
+      said: {$ref: "#/$defs/Side"}
+  SleepChoice:
+    type: object
+    additionalProperties: false
+    required: [after_ms, from]
+    properties:
+      after_ms: {type: integer, minimum: 0}
+      from: {$ref: "#/$defs/Source"}
+  Tuned:
+    type: object
+    additionalProperties: false
+    properties:
+      after_ms: {type: integer, minimum: 0}
+      demand: {type: integer, minimum: 0}
+  Decision:
+    type: object
+    additionalProperties: true
+    required: [about, at_ms, mode, from, took]
+    properties:
+      about: {$ref: "#/$defs/About"}
+      at_ms: {type: integer, minimum: 0}
+      mode: {$ref: "#/$defs/Mode"}
+      from: {$ref: "#/$defs/Source"}
+      took: {$ref: "#/$defs/Tuned"}
+      would: {$ref: "#/$defs/Tuned"}
+      no_advice: {$ref: "#/$defs/NoAdvice"}
+      picked: {$ref: "#/$defs/Picked"}
+      practised: {type: boolean}
+      evidence: {type: string}
+  Shape:
+    type: object
+    additionalProperties: false
+    required: [bin_ms, bins, low_milli, high_milli, least, memory]
+    properties:
+      bin_ms: {type: integer, minimum: 1}
+      bins: {type: integer, minimum: 1}
+      low_milli: {type: integer, minimum: 1}
+      high_milli: {type: integer, minimum: 1}
+      least: {type: integer, minimum: 1}
+      memory: {type: integer, minimum: 2}
+  HistoryAnswer:
+    type: object
+    additionalProperties: false
+    properties:
+      gap_ms: {type: integer, minimum: 0}
+      mute: {type: string, enum: [too-few, too-wide]}
+      window: {$ref: "#/$defs/Window"}
+  Window:
+    type: object
+    additionalProperties: false
+    required: [low_ms]
+    properties:
+      low_ms: {type: integer, minimum: 0}
+      high_ms: {type: integer, minimum: 0}
+  Sample:
+    type: object
+    additionalProperties: false
+    required: [saved_nano, paid_nano, evidence]
+    properties:
+      saved_nano: {type: integer}
+      paid_nano: {type: integer, minimum: 0}
+      evidence: {type: string}
+  Gain:
+    type: object
+    additionalProperties: false
+    required: [saved_nano, paid_nano, witnesses]
+    properties:
+      saved_nano: {type: integer}
+      paid_nano: {type: integer, minimum: 0}
+      witnesses: {type: integer, minimum: 0}
+      lower_nano: {type: integer}
+  Facts:
+    type: object
+    additionalProperties: {type: integer}
+  Sign:
+    type: object
+    additionalProperties: false
+    required: [fact, when, than]
+    properties:
+      fact: {type: string, minLength: 1}
+      when: {type: string, enum: [below, above]}
+      than: {type: integer}
+  Leaving:
+    type: object
+    additionalProperties: false
+    required: [name, sentence, tuned, by, evidence, guard, learned_ms, kept_for, latest, used, passed_over, worth]
+    properties:
+      name: {type: string, minLength: 1}
+      sentence: {type: string, minLength: 1}
+      tuned: {$ref: "#/$defs/Tuned"}
+      by: {$ref: "#/$defs/Adviser"}
+      evidence: {type: array, minItems: 1, items: {type: string, minLength: 1}}
+      guard: {type: array, items: {$ref: "#/$defs/Sign"}}
+      learned_ms: {type: integer, minimum: 0}
+      kept_for: {$ref: "#/$defs/Gain"}
+      latest: {$ref: "#/$defs/Gain"}
+      used: {type: integer, minimum: 0}
+      passed_over: {type: integer, minimum: 0}
+      last_used_ms: {type: integer, minimum: 0}
+      worth: {$ref: "#/$defs/Worth"}
+  Leavings:
+    type: object
+    additionalProperties: false
+    required: [kind, cap, least_uses, all]
+    properties:
+      kind: {type: string, minLength: 1}
+      cap: {type: integer, minimum: 1}
+      least_uses: {type: integer, minimum: 0}
+      all: {type: array, items: {$ref: "#/$defs/Leaving"}}
+  Worth:
+    type: string
+    enum: [holds, fading, aside]
+  Picked:
+    type: object
+    additionalProperties: false
+    required: [passed_over]
+    properties:
+      leaving: {type: string}
+      passed_over: {type: array, items: {type: string}}
+  Added:
+    type: object
+    additionalProperties: false
+    required: [answer]
+    properties:
+      answer: {type: string, enum: [room, pushed-out, name-taken, weaker, too-early]}
+      pushed_out: {type: string}
+  Judged:
+    type: object
+    additionalProperties: false
+    required: [name, gain, worth]
+    properties:
+      name: {type: string}
+      gain: {$ref: "#/$defs/Gain"}
+      worth: {$ref: "#/$defs/Worth"}
+  Turn:
+    type: object
+    additionalProperties: false
+    required: [gap_ms, alone_ms, facts, told_at_ms, paid_nano, evidence]
+    properties:
+      gap_ms: {type: integer, minimum: 0}
+      alone_ms: {type: integer, minimum: 0}
+      facts: {$ref: "#/$defs/Facts"}
+      said: {$ref: "#/$defs/Side"}
+      told_at_ms: {type: integer, minimum: 0}
+      paid_nano: {type: integer, minimum: 0}
+      evidence: {type: string, minLength: 1}
+      practised_ms: {type: integer, minimum: 0}
+  Policy:
+    type: object
+    additionalProperties: false
+    required: [worst_milli, rungs, luck_bits, away_windows, longest_away_windows, practice_milli]
+    properties:
+      worst_milli: {type: integer, minimum: 2000}
+      rungs: {type: integer, minimum: 1}
+      luck_bits: {type: integer, minimum: 1}
+      away_windows: {type: integer, minimum: 1}
+      longest_away_windows: {type: integer, minimum: 1}
+      practice_milli: {type: integer, minimum: 0}
+  Stand:
+    type: object
+    additionalProperties: false
+    required: [name]
+    properties:
+      name: {type: string, enum: [shadow, earned, away]}
+      rung: {type: integer, minimum: 1}
+      windows: {type: integer, minimum: 1}
+  Account:
+    type: object
+    additionalProperties: false
+    required: [policy, stand, next_away_windows]
+    properties:
+      policy: {$ref: "#/$defs/Policy"}
+      stand: {$ref: "#/$defs/Stand"}
+      next_away_windows: {type: integer, minimum: 1}
+  Lines:
+    type: object
+    additionalProperties: false
+    required: [alone_nano, away_nano, present_nano, paid_nano]
+    properties:
+      alone_nano: {type: integer, minimum: 0}
+      away_nano: {type: integer, minimum: 0}
+      present_nano: {type: integer, minimum: 0}
+      paid_nano: {type: integer, minimum: 0}
+      floor_nano: {type: integer, minimum: 0}
+  Closed:
+    type: object
+    additionalProperties: true
+    required: [before, after, lines, leavings, invite]
+    properties:
+      before: {$ref: "#/$defs/Stand"}
+      after: {$ref: "#/$defs/Stand"}
+      lines: {$ref: "#/$defs/Lines"}
+      visit: {$ref: "#/$defs/Gain"}
+      leavings: {type: array, items: {$ref: "#/$defs/Judged"}}
+      invite: {type: boolean}
