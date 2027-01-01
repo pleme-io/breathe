@@ -1,12 +1,12 @@
 $schema: "https://json-schema.org/draft/2020-12/schema"
-$id: "urn:advised:contract:1.0"
+$id: "urn:advised:contract:1.1"
 title: advised
 x-contract:
   name: advised
   wire: "1"
-  revision: "1.0"
+  revision: "1.1"
   dated: "2027-01-01"
-  strict: [Advice, Expected, Seen, SleepRule, SleepQuestion, Shape, Policy, Account, Leaving, Leavings, Turn, Sample]
+  strict: [Advice, Expected, Seen, SleepRule, SleepQuestion, Shape, Policy, Account, Leaving, Leavings, Turn, Sample, Waiting]
   lenient: [Decision, Closed]
 $defs:
   About:
@@ -253,13 +253,14 @@ $defs:
   Policy:
     type: object
     additionalProperties: false
-    required: [worst_milli, rungs, luck_bits, away_windows, longest_away_windows, practice_milli]
+    required: [worst_milli, rungs, luck_bits, away_windows, longest_away_windows, patience_windows, practice_milli]
     properties:
       worst_milli: {type: integer, minimum: 2000}
       rungs: {type: integer, minimum: 1}
       luck_bits: {type: integer, minimum: 1}
       away_windows: {type: integer, minimum: 1}
       longest_away_windows: {type: integer, minimum: 1}
+      patience_windows: {type: integer, minimum: 1}
       practice_milli: {type: integer, minimum: 0}
   Stand:
     type: object
@@ -269,6 +270,7 @@ $defs:
       name: {type: string, enum: [shadow, earned, away]}
       rung: {type: integer, minimum: 1}
       windows: {type: integer, minimum: 1}
+      unproven: {type: integer, minimum: 0}
   Account:
     type: object
     additionalProperties: false
@@ -298,3 +300,14 @@ $defs:
       visit: {$ref: "#/$defs/Gain"}
       leavings: {type: array, items: {$ref: "#/$defs/Judged"}}
       invite: {type: boolean}
+  Waiting:
+    type: object
+    additionalProperties: false
+    required: [name, waited, worth_nano, worth_next_nano, cost_nano, overdue]
+    properties:
+      name: {type: string, minLength: 1}
+      waited: {type: integer, minimum: 0}
+      worth_nano: {type: integer}
+      worth_next_nano: {type: integer}
+      cost_nano: {type: integer, minimum: 0}
+      overdue: {type: boolean}

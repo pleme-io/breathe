@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "cost",
   "note": "Mode advised, nothing left, allowed = worst. cost_ms * 1000 <= worst_milli * best_ms in every case.",
   "cases": [

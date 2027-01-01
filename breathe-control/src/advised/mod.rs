@@ -13,6 +13,7 @@ mod history;
 mod law;
 mod leaving;
 mod mode;
+mod order;
 mod sleep;
 
 pub use account::{
@@ -26,4 +27,5 @@ pub use law::{Advised, Reach};
 pub(crate) use law::told;
 pub use leaving::{Added, Facts, Leaving, Leavings, Picked, Seat, Sign, Tag, When, Worth};
 pub use mode::{Age, Budget, Mode, Presence, Seen, Source, Trust, mode};
+pub use order::{Waiting, patient};
 pub use sleep::{Choice, Rule, Side, Weight, Worst, best_cost, cost, sleep_after};

@@ -131,6 +131,11 @@ pub fn gain(samples: &[Sample], range: u128, luck_bits: u32, tries: u32) -> Gain
     Gain { saved, paid, witnesses: groups.len(), lower }
 }
 
+fn root_up(square: u128) -> u128 {
+    let root = square.isqrt();
+    root + u128::from(root * root < square)
+}
+
 fn slack<'a>(
     groups: impl ExactSizeIterator<Item = &'a (i128, i128)> + Clone,
     range: u128,
@@ -152,8 +157,7 @@ fn slack<'a>(
     let log = LN_2 * i128::from(luck_bits + 1 + halvings(tries));
     let scatter = count.checked_mul(squares)?.checked_sub(sum.checked_mul(sum)?)?;
     let square = up(up(scatter, count - 1)?.checked_mul(2 * log)?, MILLION)?.unsigned_abs();
-    let root = square.isqrt();
-    let root = i128::try_from(if root * root < square { root + 1 } else { root }).ok()?;
+    let root = i128::try_from(root_up(square)).ok()?;
     let width = i128::try_from(range).ok()?.checked_mul(largest)?;
     let edge = width.checked_mul(7 * log)?.checked_mul(count)?;
     root.checked_add(up(edge, 3 * (count - 1) * MILLION)?)
@@ -171,15 +175,23 @@ pub struct Policy {
     /// Windows without asking after a use did not pay; doubles each time in a row.
     pub away: u32,
     pub longest_away: u32,
+    /// How many paid windows in a row may prove nothing before the visit ends. Without
+    /// it a use that is never proven would stay in the shadow for ever, and cost.
+    pub patience: u32,
     /// The share of work, in thousandths, that runs as alone.
     pub practice_milli: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stand {
-    Shadow,
+    /// Scored and not yet proven, for so many paid windows in a row.
+    Shadow { unproven: u32 },
     Earned { rung: u32 },
     Away { windows: u32 },
+}
+
+impl Stand {
+    pub const SHADOW: Stand = Stand::Shadow { unproven: 0 };
 }
 
 /// The account of one use of one adviser.
@@ -247,8 +259,9 @@ impl Account {
             && (1..=64).contains(&policy.luck_bits)
             && 0 < policy.away
             && policy.away <= policy.longest_away
+            && policy.patience > 0
             && policy.practice_milli <= 1000;
-        sound.then_some(Account { policy, stand: Stand::Shadow, next_away: policy.away })
+        sound.then_some(Account { policy, stand: Stand::SHADOW, next_away: policy.away })
     }
 
     #[must_use]
@@ -259,7 +272,7 @@ impl Account {
     #[must_use]
     pub fn trust(&self) -> Trust {
         match self.stand {
-            Stand::Shadow => Trust::Unearned,
+            Stand::Shadow { .. } => Trust::Unearned,
             Stand::Earned { .. } => Trust::Earned,
             Stand::Away { .. } => Trust::Lost,
         }
@@ -271,7 +284,7 @@ impl Account {
     pub fn allowed(&self) -> Worst {
         match self.stand {
             Stand::Earned { rung } => self.allowed_at(rung),
-            Stand::Shadow | Stand::Away { .. } => Worst::ALONE,
+            Stand::Shadow { .. } | Stand::Away { .. } => Worst::ALONE,
         }
     }
 
@@ -300,18 +313,21 @@ impl Account {
         let wide = |from, to| {
             saving_range(break_even, from, to).saturating_mul(u128::from(nano_per_tick))
         };
-        let picks: Vec<(&Turn, Option<(String, u64)>, Vec<String>)> = turns
+        let picks: Vec<Served> = turns
             .iter()
             .filter(|turn| turn.practised.is_none())
             .map(|turn| {
                 let picked = leavings.pick(&turn.facts);
-                let left = picked.leaving.map(|one| (one.tag().name.clone(), one.value()));
-                (turn, left, picked.passed_over.iter().map(ToString::to_string).collect())
+                Served {
+                    turn,
+                    by: picked.leaving.map(|one| (one.tag().name.clone(), one.value())),
+                    passed_over: picked.passed_over.iter().map(ToString::to_string).collect(),
+                }
             })
             .collect();
         let played = |trust: Weight| {
-            picks.iter().map(move |(turn, left, _)| {
-                (*turn, replay(rule, turn, left.as_ref().map(|left| left.1), trust))
+            picks.iter().map(move |served| {
+                (served.turn, replay(rule, served.turn, served.left(), trust))
             })
         };
 
@@ -333,7 +349,7 @@ impl Account {
             let held = rule.within(one.value());
             let served: Vec<&Turn> = picks
                 .iter()
-                .map(|(turn, ..)| *turn)
+                .map(|served| served.turn)
                 .filter(|turn| one.applies(&turn.facts))
                 .collect();
             let samples: Vec<Sample> = served
@@ -349,23 +365,21 @@ impl Account {
                 })
                 .collect();
             let from = span(served.iter().map(|turn| rule.within(turn.alone)), break_even);
-            let count = |of: &dyn Fn(&Option<(String, u64)>, &[String]) -> bool| {
-                picks.iter().filter(|(_, left, passed)| of(left, passed)).count() as u64
+            let count = |is: &dyn Fn(&Served) -> bool| {
+                picks.iter().filter(|served| is(served)).count() as u64
             };
             Seat {
-                used: count(&|left, _| left.as_ref().is_some_and(|left| left.0 == name)),
-                passed_over: count(&|_, passed| passed.iter().any(|passed| passed == name)),
+                used: count(&|served| served.by.as_ref().is_some_and(|by| by.0 == name)),
+                passed_over: count(&|served| served.passed_over.iter().any(|one| one == name)),
                 gain: gain(&samples, wide(from, (held, held)), luck_bits, 1),
             }
         });
 
         let base = span(
-            picks.iter().map(|(turn, left, _)| {
-                rule.within(left.as_ref().map_or(turn.alone, |left| left.1))
-            }),
+            picks.iter().map(|served| rule.within(served.left().unwrap_or(served.turn.alone))),
             break_even,
         );
-        let asked = picks.iter().any(|(turn, ..)| turn.said.is_some() || turn.paid > 0);
+        let asked = picks.iter().any(|served| served.turn.said.is_some() || served.turn.paid > 0);
         let (before, visit) = self.step(asked, invite, |allowed| {
             let trust = allowed.weight();
             let samples: Vec<Sample> = played(trust)
@@ -413,16 +427,22 @@ impl Account {
             Stand::Away { windows } if windows > 1 && !invite => {
                 Stand::Away { windows: windows - 1 }
             }
-            Stand::Away { .. } => Stand::Shadow,
+            Stand::Away { .. } => Stand::SHADOW,
             stand if !asked => stand,
-            Stand::Shadow => {
+            Stand::Shadow { unproven } => {
                 let all: Vec<Gain> =
                     (1..=self.policy.rungs).map(|rung| at(self.allowed_at(rung))).collect();
                 let first = (1..).zip(&all).find(|(_, gain)| gain.proven());
                 judged = first.map(|(_, gain)| *gain).or(all.last().copied());
                 match first {
                     Some((rung, _)) => Stand::Earned { rung },
-                    None if all.iter().any(|gain| gain.net() > 0) => Stand::Shadow,
+                    None if all.iter().any(|gain| gain.net() > 0) => {
+                        let paid = all.iter().any(|gain| gain.paid > 0);
+                        match unproven + u32::from(paid) {
+                            unproven if unproven >= self.policy.patience => self.leave(),
+                            unproven => Stand::Shadow { unproven },
+                        }
+                    }
                     None => self.leave(),
                 }
             }
@@ -432,15 +452,14 @@ impl Account {
                 if now.net() <= 0 {
                     self.leave()
                 } else if !now.proven() {
-                    if rung > 1 { Stand::Earned { rung: rung / 2 } } else { Stand::Shadow }
+                    if rung > 1 { Stand::Earned { rung: rung / 2 } } else { Stand::SHADOW }
                 } else {
                     self.next_away = self.policy.away;
-                    let above = (rung < self.policy.rungs).then(|| at(self.allowed_at(rung + 1)));
-                    match above {
-                        Some(next) if next.proven() && next.net() > now.net() => {
-                            Stand::Earned { rung: rung + 1 }
-                        }
-                        _ => before,
+                    let next = at(self.allowed_at(rung + 1));
+                    if next.proven() && next.net() > now.net() {
+                        Stand::Earned { rung: rung + 1 }
+                    } else {
+                        before
                     }
                 }
             }
@@ -452,6 +471,18 @@ impl Account {
         let windows = self.next_away;
         self.next_away = windows.saturating_mul(2).min(self.policy.longest_away);
         Stand::Away { windows }
+    }
+}
+
+struct Served<'a> {
+    turn: &'a Turn,
+    by: Option<(String, u64)>,
+    passed_over: Vec<String>,
+}
+
+impl Served<'_> {
+    fn left(&self) -> Option<u64> {
+        self.by.as_ref().map(|by| by.1)
     }
 }
 
@@ -483,6 +514,7 @@ mod tests {
         luck_bits: 5,
         away: 2,
         longest_away: 8,
+        patience: 3,
         practice_milli: 50,
     };
 
@@ -572,14 +604,14 @@ mod tests {
         let mut times = vec![];
         for _ in 0..40 {
             let closed = account.close(&wrong(400), B, 1, &mut none(), 0);
-            if let (Stand::Shadow, Stand::Away { windows }) = (closed.before, closed.after) {
+            if let (Stand::SHADOW, Stand::Away { windows }) = (closed.before, closed.after) {
                 times.push(windows);
             }
             assert_eq!(account.allowed(), Worst::ALONE);
             assert_eq!(closed.lines.visit(), 0);
         }
         assert_eq!(times[..4], [2, 4, 8, 8]);
-        while account.stand() != Stand::Shadow {
+        while account.stand() != Stand::SHADOW {
             account.close(&wrong(400), B, 1, &mut none(), 0);
         }
         run(&mut account, 2, &right(400, 0));
@@ -609,19 +641,34 @@ mod tests {
     fn a_gain_that_luck_could_explain_earns_nothing_and_halves_what_was_earned() {
         let few = right(20, 0);
         let mut account = Account::new(POLICY).unwrap();
-        assert_eq!(account.close(&few, B, 1, &mut none(), 0).after, Stand::Shadow);
+        assert_eq!(account.close(&few, B, 1, &mut none(), 0).after, Stand::SHADOW);
         run(&mut account, 4, &right(400, 0));
         assert_eq!(
             run(&mut account, 3, &few),
-            [Stand::Earned { rung: 2 }, Stand::Earned { rung: 1 }, Stand::Shadow]
+            [Stand::Earned { rung: 2 }, Stand::Earned { rung: 1 }, Stand::SHADOW]
         );
+    }
+
+    #[test]
+    fn a_shadow_that_costs_and_proves_nothing_ends_by_itself() {
+        let unproven = |unproven| Stand::Shadow { unproven };
+        let mut paid = Account::new(POLICY).unwrap();
+        assert_eq!(
+            run(&mut paid, 5, &right(20, 1)),
+            [unproven(1), unproven(2), Stand::Away { windows: 2 }, Stand::Away { windows: 1 }, unproven(0)]
+        );
+        let mut free = Account::new(POLICY).unwrap();
+        assert_eq!(run(&mut free, 5, &right(20, 0)), [unproven(0); 5]);
+        let mut late = Account::new(POLICY).unwrap();
+        run(&mut late, 2, &right(20, 1));
+        assert_eq!(run(&mut late, 1, &right(400, 1)), [Stand::Earned { rung: 1 }]);
     }
 
     #[test]
     fn a_silent_window_judges_nobody() {
         let mut account = Account::new(POLICY).unwrap();
         let closed = account.close(&silent(400), B, 1, &mut none(), 0);
-        assert_eq!((closed.after, closed.visit), (Stand::Shadow, None));
+        assert_eq!((closed.after, closed.visit), (Stand::SHADOW, None));
         let billed = turns(400, 1, |_, _| None);
         assert_eq!(account.close(&billed, B, 1, &mut none(), 0).after, Stand::Away { windows: 2 });
     }
@@ -678,7 +725,7 @@ mod tests {
         let changed: Vec<Turn> = (0..400).map(|_| plain(250)).collect();
         let hurt = account.close(&changed, B, 1, &mut kept, 0);
         assert!(hurt.lines.inheritance() < 0);
-        assert_eq!((hurt.after, hurt.invite), (Stand::Shadow, true));
+        assert_eq!((hurt.after, hurt.invite), (Stand::SHADOW, true));
         assert_eq!(hurt.leavings[0].worth, Worth::Aside);
         let repaired = account.close(&changed, B, 1, &mut kept, 0);
         assert_eq!((repaired.lines.inheritance(), repaired.invite), (0, false));
@@ -721,7 +768,7 @@ mod tests {
         assert_eq!(closed.lines.inheritance(), 3 * 100 * 2);
         let paid_in_practice = Turn { paid: 5, practised: Some(1), ..plain(30) };
         let closed = Account::new(POLICY).unwrap().close(&[paid_in_practice], B, 2, &mut kept, 0);
-        assert_eq!((closed.after, closed.lines.paid), (Stand::Shadow, 5));
+        assert_eq!((closed.after, closed.lines.paid), (Stand::SHADOW, 5));
         assert_eq!(closed.lines.floor, Some(0));
     }
 
@@ -770,6 +817,7 @@ mod tests {
             let lower = seen.lower.unwrap() as f64;
             assert!(lower <= exact && lower > exact - 3.0 - 0.01 * unit as f64, "{lower} {exact}");
         }
+        assert_eq!([0, 1, 2, 4, 5, 9, 10].map(root_up), [0, 1, 2, 2, 3, 3, 4]);
         assert_eq!([0, 1, 2, 3, 4, 5, 8, 9].map(halvings), [0, 0, 1, 2, 2, 3, 3, 4]);
     }
 
@@ -859,6 +907,9 @@ mod tests {
             played.away - played.present
         });
         assert_eq!(saved, [150, 150, 149, 1, 0, 0]);
+        let at_the_tick = Turn { said: Some(Side::Short), told_at: 300, ..plain(500) };
+        let played = replay(rule, &at_the_tick, None, rule.worst.weight());
+        assert_eq!((played.away, played.present), (600, 500));
     }
 
     #[test]
@@ -870,6 +921,7 @@ mod tests {
             Policy { away: 0, ..POLICY },
             Policy { away: 9, ..POLICY },
             Policy { practice_milli: 1001, ..POLICY },
+            Policy { patience: 0, ..POLICY },
         ] {
             assert_eq!(Account::new(policy), None, "{policy:?}");
         }

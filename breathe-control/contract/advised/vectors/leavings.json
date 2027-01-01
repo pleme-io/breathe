@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "leavings",
   "note": "Steps on one empty set of leavings. `all` is the set after the step, in its order. A pick changes nothing: uses are counted when a window is closed.",
   "cases": [

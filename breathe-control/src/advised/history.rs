@@ -206,6 +206,11 @@ mod tests {
         assert_eq!((claim.paid, claim.made, claim.until), (0, 50, 70));
         assert_eq!(claim.sure_milli, 800);
         assert_ne!(claim.evidence, seen([605; 11]).claim(about.clone(), 300, 50, 20).unwrap().evidence);
+        let mut seen_marks = std::collections::BTreeSet::new();
+        for gap in (5..1000).step_by(10) {
+            let marked = seen([gap; 10]).claim(about.clone(), gap / 10 * 10, 0, 1).unwrap();
+            assert!(seen_marks.insert(marked.evidence), "two histories, one mark: {gap}");
+        }
         assert_ne!(claim.evidence, seen([705; 10]).claim(about.clone(), 300, 50, 20).unwrap().evidence);
         let asked = Expected { about, advisers: vec![claim.by.clone()], longest_life: 20 };
         assert_eq!(asked.admit(Some(&claim), 60).unwrap().gap(), Some(600));

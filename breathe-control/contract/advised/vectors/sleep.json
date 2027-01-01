@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "sleep",
   "note": "Choose when to sleep. Shadow, away and blind choose alike; alone does not hear left_ms.",
   "cases": [

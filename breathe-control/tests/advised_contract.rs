@@ -1,8 +1,11 @@
+#![allow(clippy::large_enum_variant, clippy::needless_pass_by_value, clippy::too_many_lines)]
+#![allow(clippy::unnecessary_wraps)]
+
 use breathe_control::advised::{
     About, Account, Added, Adviser, Age, Budget, Choice, Claim, Expected, Facts, Fault, Gain,
     History, Kind, Leaving, Leavings, Mode, Mute, NoAdvice, Policy, Presence, Question, Rule, Said,
-    Sample, Seat, Seen, Shape, Side, Sign, Stand, Tag, Trust, Turn, When, Window, Worst, best_cost,
-    cost, gain, mode, practised, saving_range,
+    Sample, Seat, Seen, Shape, Side, Sign, Stand, Tag, Trust, Turn, Waiting, When, Window, Worst,
+    best_cost, cost, gain, mode, patient, practised, saving_range,
 };
 use std::fmt::Debug;
 use std::path::Path;
@@ -10,7 +13,7 @@ use std::path::Path;
 fn held_to(rule: &str, note: &str, cases: &[String]) {
     let file = format!("contract/advised/vectors/{rule}.json");
     let now = format!(
-        "{{\n  \"contract\": \"advised\",\n  \"revision\": \"1.0\",\n  \"kind\": {rule:?},\n  \"note\": {note:?},\n  \"cases\": [\n    {}\n  ]\n}}\n",
+        "{{\n  \"contract\": \"advised\",\n  \"revision\": \"1.1\",\n  \"kind\": {rule:?},\n  \"note\": {note:?},\n  \"cases\": [\n    {}\n  ]\n}}\n",
         cases.join(",\n    ")
     );
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(&file);
@@ -439,15 +442,14 @@ fn a_saving_has_a_range() {
 }
 
 const POLICY: Policy =
-    Policy { worst: Worst::ALONE, rungs: 4, luck_bits: 5, away: 2, longest_away: 8, practice_milli: 50 };
+    Policy { worst: Worst::ALONE, rungs: 4, luck_bits: 5, away: 2, longest_away: 8, patience: 3, practice_milli: 50 };
 
 fn stand(stand: Stand) -> Option<String> {
-    let (name, rung, windows) = match stand {
-        Stand::Shadow => ("shadow", None, None),
-        Stand::Earned { rung } => ("earned", num(rung), None),
-        Stand::Away { windows } => ("away", None, num(windows)),
-    };
-    Some(object([("name", text(name)), ("rung", rung), ("windows", windows)]))
+    Some(match stand {
+        Stand::Shadow { unproven } => object([("name", text("shadow")), ("unproven", num(unproven))]),
+        Stand::Earned { rung } => object([("name", text("earned")), ("rung", num(rung))]),
+        Stand::Away { windows } => object([("name", text("away")), ("windows", num(windows))]),
+    })
 }
 
 fn leaving(name: &str, value: u64, saved: i128, guard: &[(&str, When, i64)]) -> Leaving<u64> {
@@ -580,6 +582,8 @@ fn runs() -> Vec<Run> {
         plain("price-above-gain", times(3, &right(160))),
         plain("first-rung-that-pays", vec![(right(100), 2000), (right(100), 2000)]),
         plain("luck-halves", [times(4, &right(0)), vec![(right(0), 10); 4]].concat()),
+        plain("a-paid-shadow-that-proves-nothing-ends", vec![(right(1), 10); 6]),
+        plain("a-free-shadow-may-stay", vec![(right(0), 10); 4]),
         plain("silence-judges-nobody", times(2, &silent)),
         plain("late-advice", times(3, &late)),
         Run { policy: POLICY, ..plain("no-room-to-trust", times(2, &right(0))) },
@@ -680,6 +684,7 @@ fn an_account_keeps_or_sends_away() {
                 ("luck_bits", num(policy.luck_bits)),
                 ("away_windows", num(policy.away)),
                 ("longest_away_windows", num(policy.longest_away)),
+                ("patience_windows", num(policy.patience)),
                 ("practice_milli", num(policy.practice_milli)),
             ]);
             object([
@@ -893,4 +898,54 @@ fn a_share_of_work_is_practised() {
         .collect();
     let note = "Which pieces of work run as alone: the first (at most 40) numbers n from 0, and how many of 0 to 9999.";
     held_to("practice", note, &cases);
+}
+
+#[test]
+fn what_still_grows_waits() {
+    let chore = |name: &str, waited, worth, worth_next, overdue| Waiting {
+        name: name.into(),
+        waited,
+        worth,
+        worth_next,
+        cost: 1000,
+        overdue,
+    };
+    let all = vec![
+        chore("grown", 9, 9000, 9010, false),
+        chore("still-grows", 9, 9000, 9900, false),
+        chore("at-zero", 8, 9000, 10_000, false),
+        chore("fades", 4, 6000, 5900, false),
+        chore("as-good-as-grown", 1, 8910, 8910, false),
+        chore("costs-more-than-it-brings", 30, 900, 901, false),
+        chore("just-done", 0, 0, 5000, false),
+    ];
+    let late = vec![
+        chore("grown", 9, 9000, 9010, false),
+        chore("late", 2, 100, 900, true),
+        chore("later", 2, 100, 400, true),
+    ];
+    let cases: Vec<String> = [(&all, 9), (&all, 2), (&all, 0), (&late, 9), (&late, 1)]
+        .into_iter()
+        .map(|(chores, room)| {
+            let given = chores.iter().map(|chore| {
+                object([
+                    ("name", text(&chore.name)),
+                    ("waited", num(chore.waited)),
+                    ("worth_nano", num(chore.worth)),
+                    ("worth_next_nano", num(chore.worth_next)),
+                    ("cost_nano", num(chore.cost)),
+                    ("overdue", num(chore.overdue)),
+                ])
+            });
+            let index = chores.iter().map(|chore| chore.index().to_string());
+            let order = patient(chores, room).into_iter().map(|chore| format!("{:?}", chore.name));
+            object([
+                ("chores", Some(list(given))),
+                ("room", num(room)),
+                ("index_nano", Some(list(index))),
+                ("order", Some(list(order))),
+            ])
+        })
+        .collect();
+    held_to("order", "index_nano is in the order of chores; order holds the names to do now.", &cases);
 }

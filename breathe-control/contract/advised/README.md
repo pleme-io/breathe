@@ -1,7 +1,7 @@
 # advised: the contract for algorithms that take advice
 
 An algorithm holds the limits. Advice may move a decision inside them. No advice is a
-mode, not a failure. Wire `1`, revision `1.0` (2027-01-01).
+mode, not a failure. Wire `1`, revision `1.1` (2027-01-01). 1.1 adds `patience_windows`, `unproven` and §7.
 
 | File | What |
 |---|---|
@@ -15,6 +15,7 @@ mode, not a failure. Wire `1`, revision `1.0` (2027-01-01).
 | `vectors/kept.json`, `leavings.json` | what a visit leaves: proven, guarded, capped, removed by results |
 | `vectors/practice.json` | the share of work that runs as alone |
 | `vectors/account.json` | one account through its windows: trust up, down, away |
+| `vectors/order.json` | which waiting chore comes first |
 | `CONTRACT.b3` | BLAKE3 of every file above but this one; a copy records it |
 
 **Why it lives here.** The first user of the rules is the band law next door, and its
@@ -192,17 +193,23 @@ left at `allowed(r)`:
 | `away n` | | `n - 1`; `shadow` when `n` was 1 or the window *invites* |
 | `shadow`, `earned` | no advice and nothing paid on work that was not practised | the same |
 | `shadow` | some rung proven | `earned` at the lowest one |
-| | none proven, some `saved > paid` | `shadow` |
+| | none proven, some `saved > paid`, nothing paid | the same, `unproven` stays |
+| | none proven, some `saved > paid`, and paid | `unproven + 1`; `away` when that reaches `patience_windows` |
 | | else | `away` |
 | `earned r` | `saved <= paid` | `away` |
 | | not proven | `earned floor(r/2)`, `shadow` below 1 |
 | | proven, and `r + 1` is proven and brings more | `earned r+1` |
 | | proven | the same |
 
-The first time away lasts `away_windows`, each next one twice as long up to
+Every step into `shadow` starts with `unproven` 0. The first time away lasts `away_windows`, each next one twice as long up to
 `longest_away_windows`; a proven window while `earned` sets it back. Up is slow and needs
 proof, down is fast and needs none. `visit` in `closed` is the gain that decided: in
 `shadow` at the lowest proven rung, else at the top; in `earned` at its rung.
+
+**How long a window must be.** The second part of `slack` does not shrink with quiet work:
+with 4 rungs and `luck_bits` 5 it alone is about 26 cold starts. A window that saves less
+than that proves nothing, however good the advice is, and a paid shadow then ends by
+`patience_windows`. So: gaps in a window > 30 x `b` / (what one gap is expected to save).
 
 ## 6. Leavings
 
@@ -244,7 +251,22 @@ Removal goes by results, never by age. Nothing is deleted: set aside is off, and
 again for nothing. Judging comes first, but the window itself is played with the leavings as
 they stood when it began, and `closed.leavings` is the order after it.
 
-## 7. Room left
+## 7. Which chore first
+
+Work whose worth grows back while it waits. `worth` is what doing it now brings,
+`worth_next` what it would bring one step later, `waited` the steps since it was last done.
+
+```
+index = worth - cost - waited * (worth_next - worth)
+```
+
+Above zero, waiting longer no longer pays (the Whittle index of work that grows back by
+itself). `patient(chores, room)`: the `overdue` ones first (the caller says so when a debt is
+beyond its declared limit), then those with an index above zero; each part with the highest
+index first, equal ones by the bytes of their names; at most `room`. The rest waits, also
+when there is room.
+
+## 8. Room left
 
 Not built, names taken: `Chore` with `vectors/chore.json` (`wakes`, `alone`, `friend`, `gain`,
 `cap`, `worst`) and `Change` with `vectors/change.json` (`writer`, `band`, `step`, `pause`,

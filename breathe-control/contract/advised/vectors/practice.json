@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "practice",
   "note": "Which pieces of work run as alone: the first (at most 40) numbers n from 0, and how many of 0 to 9999.",
   "cases": [

@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "gain",
   "note": "lower_nano is missing when it cannot be said; then nothing is proven.",
   "cases": [

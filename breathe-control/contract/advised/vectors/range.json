@@ -1,6 +1,6 @@
 {
   "contract": "advised",
-  "revision": "1.0",
+  "revision": "1.1",
   "kind": "range",
   "note": "from_ms and to_ms are [first, last] moment of sleep.",
   "cases": [
