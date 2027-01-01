@@ -1,0 +1,4 @@
+[render.rust-types]
+input = "breathe-control/contract/advised/advised.schema.yaml"
+out = "breathe-provider/src/advised/zz_generated.rs"
+package = "advised"

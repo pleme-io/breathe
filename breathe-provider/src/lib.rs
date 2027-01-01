@@ -23,6 +23,11 @@ pub use breathe_control::{
 // already depend on this crate. Solve once, no new workspace member.
 pub mod gate;
 
+// The ADVISED contract's wire types, rendered by forge-gen, and the way to the rules in
+// `breathe_control::advised`. Lives here because it needs serde, which the control crate
+// does not have.
+pub mod advised;
+
 // The REQUEST / QoS dimension's typed surface. Lives here, beside `gate`, for
 // the same reason `gate` does: it is the authorization/legality algebra of an
 // I/O door, and both `breathe-crd` (the CRD shape) and `breathe-core` (the
