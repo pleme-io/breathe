@@ -1,3 +1,6 @@
+---
+kind: decision
+---
 # REALLOCATION — data-aware packing, and why breathe cannot do it yet
 
 Companion to `PROVISIONING.md` (which answers *should this pool grow*) and

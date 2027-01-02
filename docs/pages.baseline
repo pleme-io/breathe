@@ -1,0 +1,3 @@
+# pays: 1 a week, from 0 on 2027-01-02
+# except: breathe-control/contract/advised/README.md `vectors/chore.json` because it is a name kept for a file that is not built yet
+# except: breathe-control/contract/advised/README.md `vectors/change.json` because it is a name kept for a file that is not built yet

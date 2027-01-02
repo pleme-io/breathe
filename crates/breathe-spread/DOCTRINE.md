@@ -1,3 +1,9 @@
+---
+kind: explanation
+watches: crates/breathe-spread/src/axis.rs, crates/breathe-spread/src/spread.rs, crates/breathe-spread/src/invariant.rs
+checked: 2027-01-02
+seal: a71bce57c628
+---
 # breathe-spread — the arch × auction × spot configuration spread as a first-class configurable dimension
 
 > **Renamed from `breathe-auction`** (2026-07-11, executing
@@ -83,6 +89,4 @@ of the arch × auction × spot spread — the compute peer of the `breathe-invar
 dimension lock. The doctrine PROSE is the model; this crate is the typed contract
 it points at (same relationship as breathability ↔ breathe-invariant).
 
-**Follow-up (same as breathe-invariant):** fold into the breathe workspace members
-(or add its own `auto-release.yml`) once the concurrent band-crate work lands, so
-the matrix runs in breathe CI + ships via AUTO-RELEASE.
+Both locks are members of this workspace, so their matrices run with its tests.

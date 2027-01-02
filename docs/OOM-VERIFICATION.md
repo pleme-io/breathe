@@ -1,3 +1,6 @@
+---
+kind: receipt
+---
 # OOM-from-carve — tier-honest verification
 
 > **The bright line**: a `Result::Err` /

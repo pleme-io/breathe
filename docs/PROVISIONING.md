@@ -1,6 +1,9 @@
+---
+kind: decision
+---
 # The breathe provisioning extension — the resource ether
 
-> **PRIVATE design doc.** The canonical spec for lifting breathe from
+> **Design.** The canonical spec for lifting breathe from
 > *slicing resources within a node* to *provisioning the resources themselves* —
 > nodes, spot, accelerators, zones, serverless, the hardware-solution layer —
 > validating every candidate through a readiness pipeline before it can be used,

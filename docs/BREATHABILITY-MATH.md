@@ -1,6 +1,10 @@
+---
+kind: explanation
+checked: 2026-06-04
+---
 # The Mathematical Foundation of Breathability
 
-> **PRIVATE design doc.** The formal companion to
+> **Design.** The formal companion to
 > [`BREATHABILITY-THESIS.md`](./BREATHABILITY-THESIS.md) (what the thesis is
 > and is not) and [`BREATHE.md`](./BREATHE.md) (the mechanism). This document
 > states the *law* the entire breathe resource-ether obeys, as precise

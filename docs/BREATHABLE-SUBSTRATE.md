@@ -1,3 +1,6 @@
+---
+kind: decision
+---
 # breathe — the grand breathable-resource substrate
 
 > **Frame.** [`BREATHE.md`](BREATHE.md) is the **L1 workload core**: one
@@ -10,9 +13,7 @@
 > strategies, controlling workloads across a cluster **over time** for
 > maximum utilization. The thesis, verified in code: this is a **pure
 > additive extension** of the eight existing breathe crates (>90% reuse,
-> tests green), not a rewrite. `breathe` is held **private** (this doc lives
-> in `breathe/docs/`, not public `theory/`) pending a private
-> ephemeral-env integration.
+> tests green), not a rewrite.
 
 > **Governing discipline — layered + explicit.** Resource control is
 > declared in three composing layers, never scattered magic numbers (see

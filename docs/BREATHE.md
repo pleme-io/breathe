@@ -1,3 +1,7 @@
+---
+kind: explanation
+checked: 2026-06-02
+---
 # breathe — the resource-homeostasis substrate
 
 > **Frame.** This document is the architecture for `breathe`: the typed,
@@ -33,7 +37,7 @@ rests on these being verbatim lifts, and they are.
 | Single-writer guard `competing_memory_manager()` + `FieldOwner` | **proven, 3 unit tests** | same file |
 | `MemoryBand` CRD (group already `breathe.pleme.io/v1`) + `band_config()` quantity parse | **authored** | `helmworks/charts/pleme-memory-elastic/image/src/crd.rs` |
 | Storage grow-only watcher (PVC online-resize, cooldown anchor, typed `Event`s, ceiling circuit-breaker) | **production CronJob** | `helmworks/charts/pleme-storage-elastic/image/src/main.rs` |
-| Catalog reflection template (`SubstrateDomain` / `MaturityGate` / `load_canonical` / `topological_order` / `transitive_dependencies`) | **proven, reused verbatim** | `sui/sui-spec/src/catalog.rs` + `specs/catalog.lisp` |
+| Catalog reflection template (`SubstrateDomain` / `MaturityGate` / `load_canonical` / `topological_order` / `transitive_dependencies`) | **proven, reused verbatim** | `sui/sui-spec/src/catalog.rs` + `sui/sui-spec/specs/catalog.lisp` |
 | Convergence controller skeleton (`TargetController`, `Severity`, `Decision`, `RemediationPolicy`, `TypedAction`, `Reconciler`, `OutcomeChain`) | **substrate** | `promessa/promessa-types/*` + `engenho-promessa-controllers/*` |
 | Pangea-operator best-controller skeleton (generation filter, diff-gated status, error policy, settling/escalation, policy gate) | **production** | `pangea-operator/.../controller/*.rs` |
 
@@ -585,7 +589,7 @@ the TYPED-SPEC + INTERPRETER TRIPLET.
 ### 6.1 `(defdimension …)` — the self-describing dimension catalog
 
 `breathe/specs/dimensions.lisp` + `breathe/src/dimensions/catalog.rs`,
-modeled **1:1 on `sui-spec/catalog.rs` + `specs/catalog.lisp`**.
+modeled **1:1 on `sui/sui-spec/src/catalog.rs` + `sui/sui-spec/specs/catalog.lisp`**.
 `DimensionSpec` = `SubstrateDomain` + three typed fields
 (`directionality`, `metric`, `owned_field`); `MaturityGate` reused
 unchanged.
@@ -977,7 +981,7 @@ which is the live OOM-auto-heal need — task #22/#24.)*
 
 ## 14. See also
 
-- `sui/sui-spec/src/catalog.rs` + `specs/catalog.lisp` — the CATALOG
+- `sui/sui-spec/src/catalog.rs` + `sui/sui-spec/specs/catalog.lisp` — the CATALOG
   REFLECTION template reused verbatim.
 - `helmworks/charts/pleme-memory-elastic/image/src/{control,crd}.rs` — the
   proven band law + single-writer guard + `MemoryBand` CRD (M0 lift).

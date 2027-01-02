@@ -1,3 +1,6 @@
+---
+kind: decision
+---
 # breathe → a scalable Urdume microservice — the refactor plan
 
 > Authored 2026-06-16 from a 10-agent analysis + 3-agent adversarial verification.

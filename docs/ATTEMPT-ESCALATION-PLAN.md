@@ -1,3 +1,6 @@
+---
+kind: decision
+---
 # Attempt escalation — implementation plan
 
 The build plan for attempt-scoped escalation, with the private estate CI as

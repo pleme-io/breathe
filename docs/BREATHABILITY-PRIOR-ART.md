@@ -1,3 +1,6 @@
+---
+kind: receipt
+---
 # Breathability — Prior Art & What Is Actually Novel
 
 > **Verdict: a novel *synthesis*, not a novel *primitive*.** breathe's actuation
